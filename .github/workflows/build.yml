@@ -1,0 +1,47 @@
+
+name: Build HapticLab
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "HapticLab_Source_For_GitHub.zip"
+      - ".github/workflows/build.yml"
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unpack source
+        run: |
+          mkdir -p appsrc
+          unzip -o HapticLab_Source_For_GitHub.zip -d appsrc
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        working-directory: appsrc
+        run: xcodegen generate
+
+      - name: Build iPhone app
+        working-directory: appsrc
+        run: |
+          xcodebuild \
+            -project HapticLab.xcodeproj \
+            -scheme HapticLab \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ../DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Upload app
+        uses: actions/upload-artifact@v4
+        with:
+          name: HapticLab-iOS
+          path: DerivedData/Build/Products/Release-iphoneos/HapticLab.app
